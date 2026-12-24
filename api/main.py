@@ -1,11 +1,11 @@
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
-from sqlalchemy import case, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from api.database import get_db
-from api.models import Alert
-from api.schemas import AlertOut
+from api.models import Alert, Flow
+from api.schemas import AlertOut, FlowDetail, HostHistory
 
 app = FastAPI(title="Moat Detector API", version="0.1.0")
 
@@ -36,3 +36,38 @@ def get_alert(alert_id: int, db: Session = Depends(get_db)):
     if alert is None:
         raise HTTPException(status_code=404, detail="Alert not found")
     return alert
+
+
+@app.get("/flows/{flow_id}", response_model=FlowDetail)
+def get_flow(flow_id: int, db: Session = Depends(get_db)):
+    """Get all measurements for one network flow."""
+    flow = db.get(Flow, flow_id)
+    if flow is None:
+        raise HTTPException(status_code=404, detail="Flow not found")
+    return flow
+
+
+@app.get("/hosts/{ip}/history", response_model=HostHistory)
+def host_history(ip: str, limit: int = 20, db: Session = Depends(get_db)):
+    """Summarise the traffic and alerts involving one IP address."""
+    involved = or_(Flow.source_ip == ip, Flow.destination_ip == ip)
+    total = db.scalar(select(func.count()).select_from(Flow).where(involved))
+    if not total:
+        raise HTTPException(status_code=404, detail="Host not found")
+
+    counts = db.execute(
+        select(Alert.attack_type, func.count())
+        .join(Alert.flow)
+        .where(involved)
+        .group_by(Alert.attack_type)
+    ).all()
+    recent = db.scalars(
+        select(Flow).where(involved).order_by(Flow.timestamp.desc()).limit(limit)
+    ).all()
+
+    return {
+        "ip": ip,
+        "total_flows": total,
+        "alert_counts": {name: number for name, number in counts},
+        "recent_flows": recent,
+    }

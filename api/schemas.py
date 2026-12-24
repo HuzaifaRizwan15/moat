@@ -22,3 +22,14 @@ class AlertOut(BaseModel):
     severity: str
     status: str
     flow: FlowSummary
+
+
+class FlowDetail(FlowSummary):
+    features: dict[str, float]
+
+
+class HostHistory(BaseModel):
+    ip: str
+    total_flows: int
+    alert_counts: dict[str, int]
+    recent_flows: list[FlowSummary]
