@@ -182,3 +182,4 @@ cython_debug/
 
 data_prep/raw/
 data_prep/processed/
+pipeline/artifacts/
