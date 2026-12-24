@@ -28,3 +28,24 @@ class Alert(Base):
     severity: Mapped[str]
     status: Mapped[str] = mapped_column(default="open")
     flow: Mapped[Flow] = relationship()
+
+
+class Feedback(Base):
+    __tablename__ = "feedback"
+    alert_id: Mapped[int] = mapped_column(ForeignKey("alerts.id"), primary_key=True)
+    decision: Mapped[str]
+    note: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+
+
+class BlockedIP(Base):
+    __tablename__ = "blocklist"
+    ip: Mapped[str] = mapped_column(primary_key=True)
+    reason: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+
+
+class Setting(Base):
+    __tablename__ = "settings"
+    name: Mapped[str] = mapped_column(primary_key=True)
+    value: Mapped[float]

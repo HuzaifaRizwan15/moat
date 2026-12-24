@@ -7,7 +7,10 @@ from api.database import get_db
 from api.models import Alert, Flow
 from api.schemas import AlertOut, FlowDetail, HostHistory
 
+from api.actions import router
+
 app = FastAPI(title="Moat Detector API", version="0.1.0")
+app.include_router(router)
 
 
 @app.get("/", include_in_schema=False)
